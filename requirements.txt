@@ -1,1 +1,1 @@
-# Current project has no third-party dependencies yet.
+Django>=5.1,<5.3

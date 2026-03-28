@@ -1,0 +1,41 @@
+{% extends "dashboard/base.html" %}
+
+{% block content %}
+    <section class="panel utility-panel">
+        <div class="panel-topline">
+            <div>
+                <h3>{{ section_title }}</h3>
+                <p class="panel-copy">{{ section_description }}</p>
+            </div>
+            <span class="chip">{{ results_count }} 项</span>
+        </div>
+
+        <form method="get" class="search-form">
+            <input type="search" name="q" value="{{ query }}" placeholder="搜索提示词文件名或路径">
+            <button type="submit" class="ghost-btn">搜索</button>
+        </form>
+    </section>
+
+    <section class="catalog-grid">
+        {% for prompt in prompt_files %}
+            <article class="panel catalog-card">
+                <div class="catalog-head">
+                    <div>
+                        <h3>{{ prompt.name }}</h3>
+                        <p class="panel-copy">{{ prompt.relative_path }}</p>
+                    </div>
+                    <span class="chip">prompt</span>
+                </div>
+                <div class="meta-list">
+                    <span class="meta-pill">{{ prompt.root }}</span>
+                </div>
+                <p class="mono-copy">{{ prompt.path }}</p>
+            </article>
+        {% empty %}
+            <article class="panel empty-panel">
+                <h3>还没有扫描到提示词文件</h3>
+                <p class="panel-copy">可以先在配置目录放入 prompt 文件，然后执行重新扫描。</p>
+            </article>
+        {% endfor %}
+    </section>
+{% endblock %}

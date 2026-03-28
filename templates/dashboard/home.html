@@ -1,0 +1,110 @@
+{% extends "dashboard/base.html" %}
+
+{% block content %}
+    <section class="summary-grid">
+        {% for card in summary_cards %}
+            <article class="summary-card">
+                <p>{{ card.label }}</p>
+                <h3>{{ card.value }}</h3>
+            </article>
+        {% endfor %}
+    </section>
+
+    <section class="feature-grid">
+        <article class="panel panel-wide">
+            <p class="eyebrow">CONTROL ACTIONS</p>
+            <div class="panel-header">
+                <div>
+                    <h3>本机治理节奏</h3>
+                </div>
+                <div class="inline-actions">
+                    <form method="post" action="{% url 'dashboard-rescan' %}" class="inline-form">
+                        {% csrf_token %}
+                        <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                        <button type="submit" class="mini-btn">重新扫描</button>
+                    </form>
+                    <button type="button" class="mini-btn" disabled>初始化当前电脑</button>
+                    <button type="button" class="mini-btn filled" disabled>部署全部</button>
+                </div>
+            </div>
+
+            <div class="double-card">
+                <section class="subpanel muted">
+                    <p class="eyebrow">GIT 状态</p>
+                    <h4>{{ git_status.status }}</h4>
+                    <p>{{ git_status.message }}</p>
+                    <p>
+                        分支 {{ git_status.branch|default:"unknown" }}
+                        {% if git_status.upstream %}
+                            · 上游 {{ git_status.upstream }}
+                        {% endif %}
+                        · ahead {{ git_status.ahead }} · behind {{ git_status.behind }}
+                    </p>
+                </section>
+                <section class="subpanel warm">
+                    <p class="eyebrow">可用工具</p>
+                    <div class="tag-list">
+                        {% for tool in tools %}
+                            <span class="tag">{{ tool.name }}</span>
+                        {% empty %}
+                            <span class="tag">未扫描到工具</span>
+                        {% endfor %}
+                    </div>
+                    <p>这里展示的是当前机器 PATH 中实际可执行的工具命令，后续可以继续扩展为版本号和健康检查结果。</p>
+                </section>
+            </div>
+        </article>
+
+        <article class="panel">
+            <p class="eyebrow">GENERATED AT</p>
+            <h3 class="timestamp">{{ generated_at }}</h3>
+            <p class="panel-copy">这里展示的是 merged 视图，也就是当前机器实际生效的 skills 和 prompt 部署状态。</p>
+        </article>
+    </section>
+
+    <section class="chart-grid">
+        <article class="panel">
+            <div class="panel-topline">
+                <h3>来源分布</h3>
+                <span class="chip">{{ source_distribution|length }} 类</span>
+            </div>
+            <div class="meter-list">
+                {% for item in source_distribution %}
+                    <div class="meter-block">
+                        <div class="meter-label">
+                            <span>{{ item.name }}</span>
+                            <strong>{{ item.value }}</strong>
+                        </div>
+                        <div class="meter-track">
+                            <span class="meter-fill coral" style="width: {{ item.percent }}%"></span>
+                        </div>
+                    </div>
+                {% empty %}
+                    <p class="empty-copy">当前没有扫描到来源分布数据。</p>
+                {% endfor %}
+            </div>
+        </article>
+
+        <article class="panel">
+            <div class="panel-topline">
+                <h3>工具覆盖</h3>
+                <span class="chip">{{ tool_coverage|length }} 项</span>
+            </div>
+            <div class="meter-list">
+                {% for item in tool_coverage %}
+                    <div class="meter-block">
+                        <div class="meter-label">
+                            <span>{{ item.name }}</span>
+                            <strong>{{ item.value }}</strong>
+                        </div>
+                        <div class="meter-track">
+                            <span class="meter-fill teal" style="width: {{ item.percent }}%"></span>
+                        </div>
+                    </div>
+                {% empty %}
+                    <p class="empty-copy">当前没有工具覆盖数据。</p>
+                {% endfor %}
+            </div>
+        </article>
+    </section>
+{% endblock %}

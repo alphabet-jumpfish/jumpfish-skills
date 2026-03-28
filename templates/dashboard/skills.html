@@ -1,0 +1,44 @@
+{% extends "dashboard/base.html" %}
+
+{% block content %}
+    <section class="panel utility-panel">
+        <div class="panel-topline">
+            <div>
+                <h3>{{ section_title }}</h3>
+                <p class="panel-copy">{{ section_description }}</p>
+            </div>
+            <span class="chip">{{ results_count }} 项</span>
+        </div>
+
+        <form method="get" class="search-form">
+            <input type="search" name="q" value="{{ query }}" placeholder="搜索技能名称、描述、来源或路径">
+            <button type="submit" class="ghost-btn">搜索</button>
+        </form>
+    </section>
+
+    <section class="catalog-grid">
+        {% for skill in skills %}
+            <article class="panel catalog-card">
+                <div class="catalog-head">
+                    <div>
+                        <h3>{{ skill.name }}</h3>
+                        <p class="panel-copy">{{ skill.description }}</p>
+                    </div>
+                    <span class="chip">{{ skill.source }}</span>
+                </div>
+                <div class="meta-list">
+                    <span class="meta-pill">{{ skill.relative_path }}</span>
+                    {% if skill.installed %}
+                        <span class="meta-pill success">已安装</span>
+                    {% endif %}
+                </div>
+                <p class="mono-copy">{{ skill.skill_file }}</p>
+            </article>
+        {% empty %}
+            <article class="panel empty-panel">
+                <h3>没有匹配的技能</h3>
+                <p class="panel-copy">调整关键字后再试，或者先执行一次重新扫描。</p>
+            </article>
+        {% endfor %}
+    </section>
+{% endblock %}

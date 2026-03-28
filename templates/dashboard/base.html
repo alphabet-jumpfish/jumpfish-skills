@@ -1,0 +1,70 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ page_title }} | Skills Hub</title>
+    <link rel="stylesheet" href="{% static 'dashboard/css/dashboard.css' %}">
+</head>
+<body>
+    <div class="shell">
+        <aside class="sidebar">
+            <div class="brand-card">
+                <p class="eyebrow">LOCAL CONTROL ROOM</p>
+                <h1>Skills Hub</h1>
+                <p class="brand-copy">管理系统提示词、共享技能、本机私有能力与 Git 同步节奏。</p>
+            </div>
+
+            <nav class="side-nav">
+                {% for item in nav_items %}
+                    <a href="{{ item.href }}" class="nav-item{% if item.active %} active{% endif %}">{{ item.label }}</a>
+                {% endfor %}
+            </nav>
+
+            <section class="pulse-card">
+                <p class="eyebrow">QUICK PULSE</p>
+                <div class="pulse-list">
+                    {% for item in quick_pulse %}
+                        <div class="pulse-row">
+                            <span>{{ item.label }}</span>
+                            <strong>{{ item.value }}</strong>
+                        </div>
+                    {% endfor %}
+                </div>
+            </section>
+        </aside>
+
+        <main class="main-panel">
+            {% if messages %}
+                <section class="flash-stack">
+                    {% for message in messages %}
+                        <div class="flash flash-{{ message.tags|default:'info' }}">{{ message }}</div>
+                    {% endfor %}
+                </section>
+            {% endif %}
+
+            <header class="page-header">
+                <div>
+                    <p class="eyebrow">{{ page_eyebrow }}</p>
+                    <h2>{{ page_title }}</h2>
+                </div>
+                <div class="header-actions">
+                    <form method="post" action="{% url 'dashboard-rescan' %}" class="inline-form">
+                        {% csrf_token %}
+                        <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                        <button type="submit" class="ghost-btn">重新扫描</button>
+                    </form>
+                    <form method="post" action="{% url 'dashboard-git-sync' %}" class="inline-form">
+                        {% csrf_token %}
+                        <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                        <button type="submit" class="ghost-btn accent">Git 同步</button>
+                    </form>
+                </div>
+            </header>
+
+            {% block content %}{% endblock %}
+        </main>
+    </div>
+</body>
+</html>

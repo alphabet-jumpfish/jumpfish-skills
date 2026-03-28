@@ -1,0 +1,46 @@
+{% extends "dashboard/base.html" %}
+
+{% block content %}
+    <section class="panel utility-panel">
+        <div class="panel-topline">
+            <div>
+                <h3>{{ section_title }}</h3>
+                <p class="panel-copy">{{ section_description }}</p>
+            </div>
+            <span class="chip">{{ results_count }} 项</span>
+        </div>
+
+        <form method="get" class="search-form">
+            <input type="search" name="q" value="{{ query }}" placeholder="搜索 curated skills">
+            <button type="submit" class="ghost-btn">搜索</button>
+        </form>
+    </section>
+
+    <section class="catalog-grid">
+        {% for skill in skills %}
+            <article class="panel catalog-card">
+                <div class="catalog-head">
+                    <div>
+                        <h3>{{ skill.name }}</h3>
+                        <p class="panel-copy">{{ skill.description }}</p>
+                    </div>
+                    <span class="chip">{{ skill.source }}</span>
+                </div>
+                <div class="meta-list">
+                    <span class="meta-pill">{{ skill.relative_path }}</span>
+                    {% if skill.installed %}
+                        <span class="meta-pill success">已安装</span>
+                    {% else %}
+                        <span class="meta-pill warning">待安装</span>
+                    {% endif %}
+                </div>
+                <p class="mono-copy">{{ skill.skill_file }}</p>
+            </article>
+        {% empty %}
+            <article class="panel empty-panel">
+                <h3>没有匹配的可安装技能</h3>
+                <p class="panel-copy">当前检索条件下没有结果，换个关键词再试。</p>
+            </article>
+        {% endfor %}
+    </section>
+{% endblock %}

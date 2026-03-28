@@ -16,6 +16,7 @@
             <div class="panel-header">
                 <div>
                     <h3>本机治理节奏</h3>
+                    <p class="panel-copy">按工程目录纳管 Git 仓库，当前已发现 {{ local_git_summary.total_projects }} 个项目，其中 {{ local_git_summary.dirty_projects }} 个存在待处理变更。</p>
                 </div>
                 <div class="inline-actions">
                     <form method="post" action="{% url 'dashboard-rescan' %}" class="inline-form">
@@ -23,6 +24,7 @@
                         <input type="hidden" name="next" value="{{ request.get_full_path }}">
                         <button type="submit" class="mini-btn">重新扫描</button>
                     </form>
+                    <a href="{% url 'local-git-management' %}" class="mini-btn">本机Git管理</a>
                     <button type="button" class="mini-btn" disabled>初始化当前电脑</button>
                     <button type="button" class="mini-btn filled" disabled>部署全部</button>
                 </div>
@@ -30,16 +32,10 @@
 
             <div class="double-card">
                 <section class="subpanel muted">
-                    <p class="eyebrow">GIT 状态</p>
-                    <h4>{{ git_status.status }}</h4>
-                    <p>{{ git_status.message }}</p>
-                    <p>
-                        分支 {{ git_status.branch|default:"unknown" }}
-                        {% if git_status.upstream %}
-                            · 上游 {{ git_status.upstream }}
-                        {% endif %}
-                        · ahead {{ git_status.ahead }} · behind {{ git_status.behind }}
-                    </p>
+                    <p class="eyebrow">项目概况</p>
+                    <h4>{{ local_git_summary.total_projects }}</h4>
+                    <p>clean {{ local_git_summary.clean_projects }} · dirty {{ local_git_summary.dirty_projects }}</p>
+                    <p>每一个 Git 仓库都是一个独立管理项目，可在本机 Git 管理页逐个查看和同步。</p>
                 </section>
                 <section class="subpanel warm">
                     <p class="eyebrow">可用工具</p>

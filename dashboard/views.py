@@ -9,7 +9,9 @@ from django.utils import timezone
 from django.views.decorators.http import require_POST
 
 from api.git_scanner import scan_git_status, sync_git_repo
+from api.local_git_scanner import is_allowed_git_repo, scan_git_projects
 from api.prompt_scanner import scan_prompt_files
+from api.skill_install import install_curated_skill
 from api.scanner import scan_skill_trees
 from api.tool_scanner import scan_available_tools, scan_tool_coverage
 
@@ -17,6 +19,7 @@ from api.tool_scanner import scan_available_tools, scan_tool_coverage
 NAV_ITEMS = [
     {"key": "dashboard", "label": "总览", "url_name": "dashboard"},
     {"key": "skills", "label": "Skills", "url_name": "skills"},
+    {"key": "local-git-management", "label": "本机Git管理", "url_name": "local-git-management"},
     {"key": "search-install", "label": "搜索安装", "url_name": "search-install"},
     {"key": "prompts", "label": "提示词", "url_name": "prompts"},
 ]
@@ -69,6 +72,28 @@ def search_install_view(request):
     return render(request, "dashboard/search_install.html", context)
 
 
+def local_git_management_view(request):
+    snapshot = build_dashboard_snapshot()
+    query = request.GET.get("q", "").strip()
+    projects = build_local_git_catalog(snapshot["local_git_summary"]["projects"])
+    filtered_projects = filter_records(
+        projects,
+        query,
+        ["name", "path", "branch", "upstream", "status_text"],
+    )
+
+    context = {
+        **build_base_context("local-git-management", "本机Git管理", "LOCAL GIT PROJECTS"),
+        **snapshot,
+        "query": query,
+        "projects": filtered_projects,
+        "results_count": len(filtered_projects),
+        "section_title": "本机 Git 工程",
+        "section_description": "按工程目录展示当前机器纳管的 Git 项目，每个仓库都可以独立查看状态和执行同步。",
+    }
+    return render(request, "dashboard/local_git.html", context)
+
+
 def prompts_view(request):
     snapshot = build_dashboard_snapshot()
     query = request.GET.get("q", "").strip()
@@ -116,6 +141,56 @@ def rescan_view(request):
 
 
 @require_POST
+def install_skill_view(request):
+    skill_relative_path = request.POST.get("skill_relative_path", "").strip()
+    result = install_curated_skill(
+        skill_relative_path=skill_relative_path,
+        curated_roots=[Path(root) for root in settings.CURATED_SKILL_SCAN_ROOTS],
+        install_root=Path(settings.SKILL_INSTALL_ROOT),
+    )
+    level = messages.SUCCESS if result["success"] else messages.WARNING
+
+    if _wants_json(request):
+        return JsonResponse(
+            result,
+            status=200 if result["success"] else 409,
+            json_dumps_params={"ensure_ascii": False, "indent": 2},
+        )
+
+    messages.add_message(request, level, result["message"])
+    next_url = request.POST.get("next") or reverse("search-install")
+    return redirect(next_url)
+
+
+@require_POST
+def local_git_sync_view(request):
+    repo_root = request.POST.get("repo_root", "").strip()
+    repo_path = Path(repo_root)
+
+    if not is_allowed_git_repo(repo_path, [Path(root) for root in settings.LOCAL_GIT_SCAN_ROOTS]):
+        result = {
+            "success": False,
+            "action": "local-git-sync",
+            "message": "该仓库不在允许的本机 Git 管理范围内。",
+        }
+    else:
+        result = sync_git_repo(repo_path)
+        result["action"] = "local-git-sync"
+
+    level = messages.SUCCESS if result["success"] else messages.WARNING
+
+    if _wants_json(request):
+        return JsonResponse(
+            result,
+            status=200 if result["success"] else 409,
+            json_dumps_params={"ensure_ascii": False, "indent": 2},
+        )
+
+    messages.add_message(request, level, result["message"])
+    return redirect(request.POST.get("next") or reverse("local-git-management"))
+
+
+@require_POST
 def git_sync_view(request):
     result = sync_git_repo(Path(settings.GIT_REPO_ROOT))
     level = messages.SUCCESS if result["success"] else messages.WARNING
@@ -135,13 +210,17 @@ def build_dashboard_snapshot() -> dict:
     scan_result = scan_skill_trees(settings.SKILL_SCAN_ROOTS)
     prompt_summary = scan_prompt_files([Path(root) for root in settings.PROMPT_SCAN_ROOTS])
     git_status = scan_git_status(Path(settings.GIT_REPO_ROOT))
+    local_git_summary = scan_git_projects(
+        [Path(root) for root in settings.LOCAL_GIT_SCAN_ROOTS],
+        max_depth=settings.LOCAL_GIT_SCAN_MAX_DEPTH,
+    )
     available_tools = scan_available_tools(settings.TOOL_CANDIDATES)
     tool_coverage = scan_tool_coverage(settings.TOOL_SKILL_ROOTS)
     total_skills = scan_result["total_skills"]
 
     summary_cards = [
         {"label": "总技能数", "value": total_skills},
-        {"label": "扫描根目录", "value": scan_result["total_roots"]},
+        {"label": "Git 项目", "value": local_git_summary["total_projects"]},
         {"label": "来源类别", "value": len(scan_result["source_distribution"])},
         {"label": "提示词文件", "value": prompt_summary["total_files"]},
     ]
@@ -149,7 +228,7 @@ def build_dashboard_snapshot() -> dict:
     quick_pulse = [
         {"label": "Skills", "value": total_skills},
         {"label": "Prompts", "value": prompt_summary["total_files"]},
-        {"label": "Git 变更", "value": git_status["total_changes"]},
+        {"label": "Dirty 项目", "value": local_git_summary["dirty_projects"]},
     ]
 
     return {
@@ -160,6 +239,7 @@ def build_dashboard_snapshot() -> dict:
         "tool_coverage": tool_coverage,
         "tools": available_tools,
         "git_status": git_status,
+        "local_git_summary": local_git_summary,
         "prompt_summary": prompt_summary,
         "total_skills": total_skills,
         "generated_at": timezone.now().isoformat(),
@@ -198,6 +278,7 @@ def build_skill_catalog(skills: list[dict], installed_names: set[str] | None = N
                 "relative_path": skill["relative_path"],
                 "path": skill["path"],
                 "skill_file": skill["skill_file"],
+                "install_path": skill["relative_path"],
                 "installed": skill["name"] in installed_names,
             }
         )
@@ -218,6 +299,26 @@ def build_prompt_catalog(prompt_files: list[dict]) -> list[dict]:
             }
         )
     catalog.sort(key=lambda item: item["relative_path"])
+    return catalog
+
+
+def build_local_git_catalog(projects: list[dict]) -> list[dict]:
+    catalog = []
+    for project in projects:
+        status = project["status"]
+        catalog.append(
+            {
+                "name": project["name"],
+                "path": project["path"],
+                "branch": status["branch"] or "detached",
+                "upstream": status["upstream"] or "-",
+                "status": status["status"],
+                "status_text": status["message"],
+                "total_changes": status["total_changes"],
+                "ahead": status["ahead"],
+                "behind": status["behind"],
+            }
+        )
     return catalog
 
 

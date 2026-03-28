@@ -1,0 +1,57 @@
+{% extends "dashboard/base.html" %}
+
+{% block content %}
+    <section class="panel utility-panel">
+        <div class="panel-topline">
+            <div>
+                <h3>{{ section_title }}</h3>
+                <p class="panel-copy">{{ section_description }}</p>
+            </div>
+            <span class="chip">{{ results_count }} 项</span>
+        </div>
+
+        <form method="get" class="search-form">
+            <input type="search" name="q" value="{{ query }}" placeholder="搜索仓库名称、分支、路径或状态">
+            <button type="submit" class="ghost-btn">搜索</button>
+        </form>
+    </section>
+
+    <section class="catalog-grid">
+        {% for project in projects %}
+            <article class="panel catalog-card">
+                <div class="catalog-head">
+                    <div>
+                        <h3>{{ project.name }}</h3>
+                        <p class="panel-copy">{{ project.path }}</p>
+                    </div>
+                    <span class="chip">{{ project.status }}</span>
+                </div>
+                <div class="meta-list">
+                    <span class="meta-pill">branch {{ project.branch }}</span>
+                    <span class="meta-pill">changes {{ project.total_changes }}</span>
+                    <span class="meta-pill">ahead {{ project.ahead }}</span>
+                    <span class="meta-pill">behind {{ project.behind }}</span>
+                    {% if project.status == "clean" %}
+                        <span class="meta-pill success">clean</span>
+                    {% else %}
+                        <span class="meta-pill warning">dirty</span>
+                    {% endif %}
+                </div>
+                <p class="mono-copy">{{ project.status_text }}</p>
+                <div class="action-row">
+                    <form method="post" action="{% url 'dashboard-local-git-sync' %}" class="inline-form">
+                        {% csrf_token %}
+                        <input type="hidden" name="repo_root" value="{{ project.path }}">
+                        <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                        <button type="submit" class="mini-btn{% if project.status == 'clean' %} filled{% endif %}">同步此项目</button>
+                    </form>
+                </div>
+            </article>
+        {% empty %}
+            <article class="panel empty-panel">
+                <h3>没有发现本机 Git 项目</h3>
+                <p class="panel-copy">检查 `LOCAL_GIT_SCAN_ROOTS` 配置，或者把工程目录放到纳管范围内。</p>
+            </article>
+        {% endfor %}
+    </section>
+{% endblock %}

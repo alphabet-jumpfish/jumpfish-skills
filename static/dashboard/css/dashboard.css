@@ -300,6 +300,11 @@ button {
     color: #a24d2e;
 }
 
+.action-row {
+    display: flex;
+    justify-content: flex-end;
+}
+
 .mono-copy {
     margin: 0;
     color: var(--muted);

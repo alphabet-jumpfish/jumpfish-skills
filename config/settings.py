@@ -88,6 +88,8 @@ CURATED_SKILL_SCAN_ROOTS = [
     Path.home() / ".codex" / "vendor_imports" / "skills" / "skills",
 ]
 
+SKILL_INSTALL_ROOT = Path.home() / ".codex" / "skills"
+
 PROMPT_SCAN_ROOTS = [
     BASE_DIR / "prompts",
     Path.home() / ".codex" / "prompts",
@@ -95,5 +97,10 @@ PROMPT_SCAN_ROOTS = [
 ]
 
 GIT_REPO_ROOT = BASE_DIR
+# GIT扫描仓库目录
+LOCAL_GIT_SCAN_ROOTS = [
+    Path.home() / "namespace",
+]
+LOCAL_GIT_SCAN_MAX_DEPTH = 4
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"

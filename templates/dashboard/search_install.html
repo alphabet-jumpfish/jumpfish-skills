@@ -35,6 +35,18 @@
                     {% endif %}
                 </div>
                 <p class="mono-copy">{{ skill.skill_file }}</p>
+                <div class="action-row">
+                    {% if skill.installed %}
+                        <button type="button" class="mini-btn" disabled>已安装</button>
+                    {% else %}
+                        <form method="post" action="{% url 'dashboard-install-skill' %}" class="inline-form">
+                            {% csrf_token %}
+                            <input type="hidden" name="skill_relative_path" value="{{ skill.install_path }}">
+                            <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                            <button type="submit" class="mini-btn filled">安装到 Codex</button>
+                        </form>
+                    {% endif %}
+                </div>
             </article>
         {% empty %}
             <article class="panel empty-panel">

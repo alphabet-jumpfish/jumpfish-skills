@@ -3,9 +3,10 @@
 {% block content %}
     <section class="summary-grid">
         {% for card in summary_cards %}
-            <article class="summary-card">
-                <p>{{ card.label }}</p>
+            <article class="summary-card summary-card-{{ forloop.counter }}">
+                <p class="summary-label">{{ card.label }}</p>
                 <h3>{{ card.value }}</h3>
+                <span class="summary-accent"></span>
             </article>
         {% endfor %}
     </section>
@@ -55,6 +56,11 @@
             <p class="eyebrow">GENERATED AT</p>
             <h3 class="timestamp">{{ generated_at }}</h3>
             <p class="panel-copy">这里展示的是 merged 视图，也就是当前机器实际生效的 skills 和 prompt 部署状态。</p>
+            <div class="meta-list">
+                <span class="meta-pill">skills {{ total_skills }}</span>
+                <span class="meta-pill">prompts {{ prompt_summary.total_files }}</span>
+                <span class="meta-pill">git projects {{ local_git_summary.total_projects }}</span>
+            </div>
         </article>
     </section>
 

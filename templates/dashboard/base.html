@@ -8,31 +8,37 @@
     <link rel="stylesheet" href="{% static 'dashboard/css/dashboard.css' %}">
 </head>
 <body>
+    <div class="page-backdrop"></div>
     <div class="shell">
         <aside class="sidebar">
-            <div class="brand-card">
-                <p class="eyebrow">LOCAL CONTROL ROOM</p>
-                <h1>Skills Hub</h1>
-                <p class="brand-copy">管理系统提示词、共享技能、本机私有能力与 Git 同步节奏。</p>
-            </div>
-
-            <nav class="side-nav">
-                {% for item in nav_items %}
-                    <a href="{{ item.href }}" class="nav-item{% if item.active %} active{% endif %}">{{ item.label }}</a>
-                {% endfor %}
-            </nav>
-
-            <section class="pulse-card">
-                <p class="eyebrow">QUICK PULSE</p>
-                <div class="pulse-list">
-                    {% for item in quick_pulse %}
-                        <div class="pulse-row">
-                            <span>{{ item.label }}</span>
-                            <strong>{{ item.value }}</strong>
-                        </div>
-                    {% endfor %}
+            <div class="sidebar-inner">
+                <div class="brand-card">
+                    <p class="eyebrow">LOCAL CONTROL ROOM</p>
+                    <h1>Skills Hub</h1>
+                    <p class="brand-copy">管理系统提示词、共享技能、本机私有能力与 Git 同步节奏。</p>
                 </div>
-            </section>
+
+                <nav class="side-nav">
+                    {% for item in nav_items %}
+                        <a href="{{ item.href }}" class="nav-item{% if item.active %} active{% endif %}">
+                            <span class="nav-dot"></span>
+                            <span>{{ item.label }}</span>
+                        </a>
+                    {% endfor %}
+                </nav>
+
+                <section class="pulse-card">
+                    <p class="eyebrow">QUICK PULSE</p>
+                    <div class="pulse-list">
+                        {% for item in quick_pulse %}
+                            <div class="pulse-row">
+                                <span>{{ item.label }}</span>
+                                <strong>{{ item.value }}</strong>
+                            </div>
+                        {% endfor %}
+                    </div>
+                </section>
+            </div>
         </aside>
 
         <main class="main-panel">
@@ -44,26 +50,23 @@
                 </section>
             {% endif %}
 
-            <header class="page-header">
-                <div>
+            <header class="page-header panel">
+                <div class="page-header-copy">
                     <p class="eyebrow">{{ page_eyebrow }}</p>
                     <h2>{{ page_title }}</h2>
+                    <p class="page-subcopy">统一查看技能、提示词和本机 Git 项目状态，所有操作围绕当前机器的真实扫描结果展开。</p>
                 </div>
-                <div class="header-actions">
-                    <form method="post" action="{% url 'dashboard-rescan' %}" class="inline-form">
-                        {% csrf_token %}
-                        <input type="hidden" name="next" value="{{ request.get_full_path }}">
-                        <button type="submit" class="ghost-btn">重新扫描</button>
-                    </form>
-                    <form method="post" action="{% url 'dashboard-git-sync' %}" class="inline-form">
-                        {% csrf_token %}
-                        <input type="hidden" name="next" value="{{ request.get_full_path }}">
-                        <button type="submit" class="ghost-btn accent">Git 同步</button>
-                    </form>
+                <div class="page-header-side">
+                    <div class="page-meta">
+                        <span class="chip chip-strong">实时视图</span>
+                        <span class="page-meta-text">{{ generated_at }}</span>
+                    </div>
                 </div>
             </header>
 
-            {% block content %}{% endblock %}
+            <div class="content-stack">
+                {% block content %}{% endblock %}
+            </div>
         </main>
     </div>
 </body>
